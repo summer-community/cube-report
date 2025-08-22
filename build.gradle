@@ -1,0 +1,111 @@
+buildscript {
+
+    ext {
+        apachePOIVersion = '5.2.2'
+        slf4jVersion = '1.7.36'
+
+        if (file('repositories.gradle').exists()) {
+            apply from: 'repositories.gradle'
+        } else {
+            myRepos = {
+                mavenCentral()
+            }
+        }
+    }
+
+    repositories myRepos
+}
+
+repositories ext.myRepos
+
+apply plugin: 'java'
+apply plugin: 'java-library'
+apply plugin: 'project-report' // use `gradlew htmlDependencyReport` to view the graphs
+apply plugin: 'maven-publish'
+
+group = 'org.summerreport'
+version = '2.0.0-SNAPSHOT'
+
+println "Gradle Version: ${project.getGradle().getGradleVersion().toString()}"
+
+task sourceJar(type: Jar) {
+    archiveClassifier = 'sources'
+    from sourceSets.main.allJava
+}
+
+if (file('publishing.gradle').exists()) {
+    apply from: 'publishing.gradle'
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_11
+	targetCompatibility = JavaVersion.VERSION_11
+}
+
+dependencies {
+    modules {
+        module("commons-logging:commons-logging") {
+            replacedBy("org.slf4j:jcl-over-slf4j")
+        }
+    }
+
+    // slf4j
+    api("org.slf4j:slf4j-api:${slf4jVersion}");
+
+    //POI
+    api("org.apache.poi:poi:${apachePOIVersion}")
+    api("org.apache.poi:poi-ooxml:${apachePOIVersion}")
+    api("org.apache.poi:poi-ooxml-lite:${apachePOIVersion}")
+    api("org.apache.poi:poi-scratchpad:${apachePOIVersion}")
+
+    implementation('io.vavr:vavr:0.9.3') // immutable data structures
+
+    api('org.jodd:jodd-util:6.1.0')
+    api('org.apache.commons:commons-lang3:3.12.0')
+    api('org.apache.commons:commons-collections4:4.4')
+    api('commons-io:commons-io:2.11.0')
+
+    // Use JUnit test framework
+    testImplementation(platform('org.junit:junit-bom:5.8.2'))
+    testImplementation('org.junit.jupiter:junit-jupiter')
+    testRuntimeOnly('org.junit.platform:junit-platform-launcher')
+    testImplementation("org.slf4j:jcl-over-slf4j:${slf4jVersion}")
+    testImplementation(platform('org.apache.logging.log4j:log4j-bom:2.17.2'))
+    testImplementation('org.apache.logging.log4j:log4j-slf4j-impl')
+    testImplementation('org.apache.logging.log4j:log4j-core')
+}
+
+
+def listrepos = {
+    println "~~~~ listing repositories ~~~~"
+    project.repositories.each { println "  Name: ${it.name} =>  url: ${it.url}" }
+    println "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
+}
+listrepos()
+
+gradle.projectsEvaluated {
+    tasks.withType(JavaCompile) {
+        options.encoding = 'UTF-8'
+        options.compilerArgs.addAll([
+             "-Xlint:all",
+             "-Xlint:-serial",
+             "-Xlint:-unchecked",
+             "-Xlint:-rawtypes",
+             "-Xlint:-cast",
+             "-parameters"
+        ])
+        doFirst {
+            println "current JVM = ${System.properties['java.vendor']} (${System.properties['java.version']}) (${System.properties['java.home']})"
+            println "javac compiler flags => $options.allCompilerArgs"
+        }
+    }
+}
+
+test {
+    dependsOn 'cleanTest'
+
+    useJUnit()
+    minHeapSize = "256m"
+    maxHeapSize = "2G"
+    testLogging.showStandardStreams = true
+}
