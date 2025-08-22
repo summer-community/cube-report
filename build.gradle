@@ -24,7 +24,7 @@ apply plugin: 'project-report' // use `gradlew htmlDependencyReport` to view the
 apply plugin: 'maven-publish'
 
 group = 'org.summerreport'
-version = '2.0.0-SNAPSHOT'
+version = '2.0.0'
 
 println "Gradle Version: ${project.getGradle().getGradleVersion().toString()}"
 
